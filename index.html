@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Birthday</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d0208; overflow: hidden; font-family: "Courier New", monospace; }
+  canvas { position: fixed; inset: 0; display: block; }
+
+  #center {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    pointer-events: none;
+  }
+  #text {
+    color: #ffd6ea;
+    font-weight: bold;
+    line-height: 1.2;
+  }
+  #text.greeting {
+    font-size: min(12vw, 100px);
+    animation: pop 0.8s ease-out;
+    color: #9e1b46; /* here - change greeting text color */
+  }
+  @keyframes pop {
+    from { transform: scale(1.8); opacity: 0; }
+    40% { opacity: 1; }
+    to { transform: scale(1); }
+  }
+
+  #photos {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+  .grandma-photo {
+    position: absolute;
+    width: min(30vw, 240px);
+    height: min(30vw, 240px);
+    object-fit: cover;
+    border-radius: 16px;
+    box-shadow: 0 0 25px rgba(255, 79, 163, 0.4);
+    animation: slowShrink 3s ease-out forwards;
+  }
+  @keyframes slowShrink {
+    0% { transform: scale(1.1); opacity: 0; }
+    12% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.35); opacity: 0; }
+  }
+
+  #heart {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    z-index: 2;
+    width: 90px;
+    height: 90px;
+    margin-left: -45px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    display: none;
+    animation: beat 1.2s infinite;
+  }
+  #heart svg { width: 100%; height: 100%; fill: #ff4fa3; }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.18); }
+    30% { transform: scale(1); }
+  }
+
+  #overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(13, 2, 8, 0.65);
+    opacity: 0;
+    visibility: hidden;
+    transition: 0.4s;
+  }
+  #overlay.open { opacity: 1; visibility: visible; }
+  #letter {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: #fff;
+    color: #79305A;
+    border-radius: 14px;
+    padding: 50px 32px 36px;
+    font-family: Georgia, serif;
+    font-size: 20px;
+    line-height: 1.7;
+    transform: translateY(60px);
+    transition: 0.4s;
+  }
+  #overlay.open #letter { transform: translateY(0); }
+  #letter p { margin-bottom: 16px; }
+  #shawn {
+    position: sticky;
+    float: right;
+    top: -36px;
+    width: 64px;
+    height: 64px;
+    margin: -36px -18px 8px 12px;
+    object-fit: contain;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+  }
+  #close {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    background: none;
+    border: 0;
+    font-size: 34px;
+    color: #ff4fa3;
+    cursor: pointer;
+    z-index: 2;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="rain"></canvas>
+
+<div id="photos"></div>
+<div id="center"><div id="text"></div></div>
+
+<button id="heart" aria-label="Open your letter">
+  <svg viewBox="0 0 24 24"><path d="M12 21s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.400-9 12-9 12z"/></svg>
+</button>
+
+<div id="overlay">
+  <div id="letter">
+    <button id="close" aria-label="Close letter">&times;</button>
+    <img id="shawn" src="shawn.jpg" alt="Shaun the Sheep">
+
+    <p>Xайрт эмээдээ төрсөн өдрийн мэнд хүргэе!</p>
+
+    <p>Өөрийнхөө өмнө биднийг тавьдаг сайхан сэтгэлтэй эмээтэй байх нь ямар сайхан байдаг гээч.
+ Та миний амьдралд хэр их баяр хөөр, хайрыг бэлэглэдэг гэдгийг үгээр илэрхийлээд ч барахгүй.</p>
+
+    <p>Сайхан баярлаарай!</p>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById("rain");
+const ctx = canvas.getContext("2d");
+const phrase = "Төрсөн өдрийн мэнд хүргэе! ";
+const size = 18;
+let drops = [];
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const columns = Math.ceil(canvas.width / size);
+  drops = Array.from({ length: columns }, () => ({
+    y: Math.floor(Math.random() * -40),
+    index: 0,
+    last: ""
+  }));
+}
+window.addEventListener("resize", resize);
+resize();
+
+setInterval(() => {
+  ctx.fillStyle = "rgba(13, 2, 8, 0.12)";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.font = size + "px monospace";
+
+  for (let i = 0; i < drops.length; i++) {
+    const drop = drops[i];
+    const x = i * size;
+
+    ctx.fillStyle = "#ff4fa3";
+    ctx.fillText(drop.last, x, (drop.y - 1) * size);
+
+    drop.last = phrase[drop.index % phrase.length];
+    drop.index++;
+    ctx.fillStyle = "#ffe3f1";
+    ctx.fillText(drop.last, x, drop.y * size);
+
+    drop.y++;
+    if (drop.y * size > canvas.height && Math.random() > 0.975) {
+      drop.y = 0;
+      drop.index = 0;
+      drop.last = "";
+    }
+  }
+}, 60);
+
+const text = document.getElementById("text");
+const photosLayer = document.getElementById("photos");
+const heart = document.getElementById("heart");
+
+function showGreeting() {
+  text.className = "";
+  void text.offsetWidth;
+  text.textContent = "Төрсөн өдрийн мэнд хүргэе!";
+  text.className = "greeting";
+}
+
+const photoNames = [
+  "grandma1.jpg",
+  "grandma2.jpg",
+  "grandma3.jpg",
+  "grandma4.jpg",
+  "grandma5.jpg"
+];
+
+const activeBoxes = [];
+const maxSimultaneous = 3;
+const photoLifetime = 3000;
+
+function pickNonOverlappingSpot(boxW, boxH) {
+  const pad = 20;
+  const maxX = Math.max(pad, window.innerWidth - boxW - pad);
+  const maxY = Math.max(pad, window.innerHeight - boxH - 130);
+
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const left = pad + Math.random() * Math.max(0, maxX - pad);
+    const top = pad + Math.random() * Math.max(0, maxY - pad);
+    const rect = {
+      left: left - pad,
+      top: top - pad,
+      right: left + boxW + pad,
+      bottom: top + boxH + pad
+    };
+
+    const overlaps = activeBoxes.some(b =>
+      rect.left < b.right && rect.right > b.left && rect.top < b.bottom && rect.bottom > b.top
+    );
+
+    if (!overlaps) {
+      return { left, top, rect };
+    }
+  }
+
+  const fallbackLeft = pad + Math.random() * Math.max(0, maxX - pad);
+  const fallbackTop = pad + Math.random() * Math.max(0, maxY - pad);
+  return {
+    left: fallbackLeft,
+    top: fallbackTop,
+    rect: {
+      left: fallbackLeft - pad,
+      top: fallbackTop - pad,
+      right: fallbackLeft + boxW + pad,
+      bottom: fallbackTop + boxH + pad
+    }
+  };
+}
+
+function showPhoto(imgSrc) {
+  if (activeBoxes.length >= maxSimultaneous) {
+    const oldest = activeBoxes.shift();
+    if (oldest && oldest.el) oldest.el.remove();
+  }
+
+  const img = document.createElement("img");
+  img.src = imgSrc;
+  img.alt = "Grandma";
+  img.className = "grandma-photo";
+
+  const boxSize = Math.min(window.innerWidth * 0.3, 240);
+  const spot = pickNonOverlappingSpot(boxSize, boxSize);
+  img.style.left = spot.left + "px";
+  img.style.top = spot.top + "px";
+
+  photosLayer.appendChild(img);
+
+  const entry = {
+    el: img,
+    left: spot.rect.left,
+    top: spot.rect.top,
+    right: spot.rect.right,
+    bottom: spot.rect.bottom
+  };
+  activeBoxes.push(entry);
+
+  setTimeout(() => {
+    img.remove();
+    const idx = activeBoxes.indexOf(entry);
+    if (idx !== -1) activeBoxes.splice(idx, 1);
+  }, photoLifetime);
+}
+
+photoNames.forEach((imgSrc, i) => {
+  setTimeout(() => showPhoto(imgSrc), 300 + i * 1100);
+});
+
+setTimeout(showGreeting, 300 + (photoNames.length - 1) * 1100 + photoLifetime);
+setTimeout(() => { heart.style.display = "block"; }, 300 + (photoNames.length - 1) * 1100 + photoLifetime + 800);
+
+const overlay = document.getElementById("overlay");
+heart.onclick = () => overlay.classList.add("open");
+document.getElementById("close").onclick = () => overlay.classList.remove("open");
+overlay.onclick = (e) => {
+  if (e.target === overlay) overlay.classList.remove("open");
+};
+</script>
+</body>
+</html>
